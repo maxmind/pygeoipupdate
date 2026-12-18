@@ -19,6 +19,9 @@ History
   or ``GEOIPUPDATE_CONF_FILE``.
 * ``GEOIPUPDATE_VERBOSE=1`` now enables verbose output. Previously only
   ``--verbose`` did.
+* ``pygeoipupdate`` now works when Python runs in FIPS mode. Previously every
+  update failed with ``[digital envelope routines] unsupported``, because the
+  MD5 checksum calls did not pass ``usedforsecurity=False``.
 
 0.1.0 (2026-02-10)
 ++++++++++++++++++
