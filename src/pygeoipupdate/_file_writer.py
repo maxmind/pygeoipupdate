@@ -66,7 +66,7 @@ class LocalFileWriter:
         file_path = self._get_file_path(edition_id)
 
         try:
-            md5_hash = hashlib.md5()
+            md5_hash = hashlib.md5(usedforsecurity=False)
             with file_path.open("rb") as f:
                 for chunk in iter(lambda: f.read(8192), b""):
                     md5_hash.update(chunk)
@@ -184,7 +184,7 @@ class LocalFileWriter:
                 file, or the .mmdb entry cannot be extracted.
 
         """
-        md5_hash = hashlib.md5()
+        md5_hash = hashlib.md5(usedforsecurity=False)
         try:
             with (
                 gzip.open(compressed_path, "rb") as gz,

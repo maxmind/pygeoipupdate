@@ -294,6 +294,28 @@ class TestLocalFileWriter:
         temp_files = list(tmp_path.glob("*.temporary"))
         assert temp_files == []
 
+    def test_get_hash_in_fips_mode(self, tmp_path: Path) -> None:
+        writer = LocalFileWriter(tmp_path)
+        content = b"test mmdb content"
+        expected_hash = hashlib.md5(content).hexdigest()
+        (tmp_path / "GeoLite2-City.mmdb").write_bytes(content)
+
+        with patch.object(hashlib, "md5", _fips_md5):
+            result = writer.get_hash("GeoLite2-City")
+
+        assert result == expected_hash
+
+    def test_write_in_fips_mode(self, tmp_path: Path) -> None:
+        writer = LocalFileWriter(tmp_path)
+        content = b"test mmdb content"
+        md5_hash = hashlib.md5(content).hexdigest()
+        compressed_path = create_test_tar_gz_file(tmp_path, content)
+
+        with patch.object(hashlib, "md5", _fips_md5):
+            writer.write("GeoLite2-City", compressed_path, md5_hash)
+
+        assert (tmp_path / "GeoLite2-City.mmdb").read_bytes() == content
+
 
 class TestExtractAndWrite:
     """Tests for tar.gz extraction in LocalFileWriter."""
@@ -346,3 +368,11 @@ class TestExtractAndWrite:
 
         with pytest.raises(DownloadError, match="Failed to extract"):
             writer.write("GeoLite2-City", bad_gz_path, "somehash")
+
+
+def _fips_md5(data: bytes = b"", *, usedforsecurity: bool = True) -> hashlib._Hash:
+    """Act as hashlib.md5 does when OpenSSL is in FIPS mode."""
+    if usedforsecurity:
+        msg = "[digital envelope routines] unsupported"
+        raise ValueError(msg)
+    return hashlib.new("md5", data, usedforsecurity=False)
